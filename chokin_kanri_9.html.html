@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>お金の見通しアプリ</title>
+<style>
+:root {
+  --bg:#f4efe8; --card:#fffaf3; --ink:#22201c; --muted:#776f65; --line:#e3d7ca;
+  --accent:#8a6b45; --accent2:#2f6f73; --danger:#b94a48; --warn:#c48819; --ok:#287a4c;
+  --shadow:0 16px 40px rgba(56,42,24,.11);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;background:linear-gradient(160deg,#f7f1e9,#eee4d9);color:var(--ink)}
+header{position:sticky;top:0;z-index:9;background:rgba(244,239,232,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+.top{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:24px;letter-spacing:.02em}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+button,input,select,textarea{font:inherit}
+button{border:0;border-radius:12px;padding:10px 14px;background:var(--accent);color:white;cursor:pointer;box-shadow:0 8px 18px rgba(87,60,31,.16)}
+button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+button.danger{background:var(--danger)}
+button.ghost{background:transparent;color:var(--accent);border:1px dashed var(--accent);box-shadow:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tab{background:#fff8ee;color:var(--muted);border:1px solid var(--line);box-shadow:none;padding:9px 12px}
+.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+main.wrap{padding-top:20px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:rgba(255,250,243,.94);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.kpi{grid-column:span 3;min-height:126px}
+.kpi .label{font-size:13px;color:var(--muted)}
+.kpi .num{font-size:30px;font-weight:800;margin-top:10px;letter-spacing:-.03em}
+.kpi .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+.full{grid-column:1/-1}
+.half{grid-column:span 6}
+.third{grid-column:span 4}
+.section-title{font-size:17px;font-weight:800;margin:0 0 14px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:130px;flex:1}
+label{font-size:12px;color:var(--muted);font-weight:700}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;color:var(--ink)}
+textarea{min-height:42px;resize:vertical}
+table{width:100%;border-collapse:separate;border-spacing:0 8px}
+th{font-size:12px;text-align:left;color:var(--muted);padding:0 8px 4px;white-space:nowrap}
+td{background:#fff;padding:10px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:middle}
+td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+td input,td select{padding:7px;border-radius:9px;min-width:80px}
+.amount{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.plus{color:var(--ok)} .minus{color:var(--danger)} .warn{color:var(--warn)} .dangerText{color:var(--danger)}
+.badge{display:inline-flex;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:800;background:#f0eadf;color:var(--muted);white-space:nowrap}
+.badge.ok{background:#e6f2e9;color:var(--ok)} .badge.warn{background:#fff2d8;color:var(--warn)} .badge.danger{background:#f8e4e2;color:var(--danger)}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.month{border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px}
+.month h3{margin:0 0 10px;font-size:16px}
+.monthRow{display:flex;justify-content:space-between;gap:10px;margin:7px 0;font-size:13px}
+canvas{width:100%;height:280px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--muted);line-height:1.55}
+.notice{padding:12px 14px;border-radius:14px;background:#fff4dc;border:1px solid #efd49c;color:#6a4b12;font-size:13px;line-height:1.5}
+.searchbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.right{text-align:right}
+summary{cursor:pointer;font-weight:800;color:var(--accent)}
+details{border:1px dashed var(--line);border-radius:14px;padding:12px;background:#fff}
+@media(max-width:900px){.kpi,.half,.third{grid-column:1/-1}.months{grid-template-columns:1fr}.card{padding:14px}.wrap{padding:14px}.top{align-items:flex-start}table{font-size:13px}.tableWrap{overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>お金の見通しアプリ</h1>
+        <div class="sub">月別収支・家具家電・7月までの残高を一画面で確認。入力内容はこのブラウザに自動保存されます。</div>
+      </div>
+      <div class="controls" style="flex:0 0 auto">
+        <button class="secondary" id="exportBtn">JSON保存</button>
+        <button class="secondary" id="importBtn">JSON読込</button>
+        <button class="danger" id="resetBtn">初期データに戻す</button>
+        <input id="importFile" type="file" accept="application/json" class="hidden">
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="dashboard">ダッシュボード</button>
+      <button class="tab" data-tab="transactions">収支入力</button>
+      <button class="tab" data-tab="furniture">家具・家電</button>
+      <button class="tab" data-tab="settings">設定</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="dashboard" class="view">
+    <div class="grid">
+      <div class="card kpi"><div class="label">現在の手持ち合計</div><div class="num" id="kpiStart">-</div><div class="note">手持ち・みずほ・ソニーの合計</div></div>
+      <div class="card kpi"><div class="label">7月末の予測残高</div><div class="num" id="kpiEnd">-</div><div class="note" id="kpiEndNote">予定込み</div></div>
+      <div class="card kpi"><div class="label">一番カツカツな日</div><div class="num" id="kpiMin">-</div><div class="note" id="kpiMinNote">-</div></div>
+      <div class="card kpi"><div class="label">家具家電の合計</div><div class="num" id="kpiFurniture">-</div><div class="note" id="kpiFurnitureNote">Excelの予定リスト</div></div>
+
+      <div class="card full">
+        <div class="controls">
+          <div class="field"><label>安全ライン</label><input id="safeLine" type="number" step="1000"></div>
+          <div class="field"><label>予定支出も反映</label><select id="includePlanned"><option value="true">反映する</option><option value="false">確定だけ</option></select></div>
+          <div class="field"><label>家具家電を反映</label><select id="includeFurniture"><option value="true">反映する</option><option value="false">反映しない</option></select></div>
+          <div class="field"><label>初期費用を反映</label><select id="includeInitialCosts"><option value="true">反映する</option><option value="false">反映しない</option></select></div>
+          <button id="applySettings">反映</button>
+        </div>
+      </div>
+
+      <div class="card half">
+        <h2 class="section-title">残高推移</h2>
+        <canvas id="balanceChart" width="900" height="320"></canvas>
+        <div class="small" style="margin-top:8px">点が安全ラインを下回ると赤系で表示します。</div>
+      </div>
+      <div class="card half">
+        <h2 class="section-title">月別まとめ</h2>
+        <div id="monthCards" class="months"></div>
+      </div>
+
+      <div class="card full">
+        <h2 class="section-title">直近の入出金タイムライン</h2>
+        <div id="alerts" class="notice"></div>
+        <div class="tableWrap"><table id="timelineTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="transactions" class="view hidden">
+    <div class="grid">
+      <div class="card full">
+        <h2 class="section-title">収支を追加</h2>
+        <form id="txForm" class="controls">
+          <div class="field"><label>日付</label><input name="date" type="date" required></div>
+          <div class="field"><label>種類</label><select name="type"><option value="income">収入</option><option value="expense">支出</option></select></div>
+          <div class="field"><label>カテゴリ</label><input name="category" placeholder="給料 / カード / 固定費"></div>
+          <div class="field"><label>内容</label><input name="name" placeholder="例：家賃"></div>
+          <div class="field"><label>金額</label><input name="amount" type="number" min="0" step="1" required></div>
+          <div class="field"><label>状態</label><select name="status"><option>予定</option><option>確定</option></select></div>
+          <div class="field"><label>メモ</label><input name="memo"></div>
+          <button type="submit">追加</button>
+        </form>
+      </div>
+      <div class="card full">
+        <div class="searchbar">
+          <div class="field"><label>絞り込み</label><input id="txSearch" placeholder="カテゴリ・内容・メモで検索"></div>
+          <div class="field"><label>月</label><input id="txMonth" type="month"></div>
+          <button class="secondary" id="clearTxFilter">解除</button>
+        </div>
+        <div class="tableWrap"><table id="txTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="furniture" class="view hidden">
+    <div class="grid">
+      <div class="card full">
+        <h2 class="section-title">家具・家電を追加</h2>
+        <form id="furForm" class="controls">
+          <div class="field"><label>支払予定日</label><input name="date" type="date" required></div>
+          <div class="field"><label>品目</label><input name="name" placeholder="例：テレビ台" required></div>
+          <div class="field"><label>金額</label><input name="amount" type="number" min="0" step="1" required></div>
+          <div class="field"><label>支払い</label><input name="pay" placeholder="カード / 現金"></div>
+          <div class="field"><label>優先度</label><select name="priority"><option>必須</option><option>高</option><option>中</option><option>低</option></select></div>
+          <div class="field"><label>メモ / URL</label><input name="memo"></div>
+          <button type="submit">追加</button>
+        </form>
+      </div>
+      <div class="card third"><div class="label">未購入の合計</div><div class="num" id="furUnbought">-</div><div class="small">「購入済み」を外しているものだけ</div></div>
+      <div class="card third"><div class="label">必須・高優先度</div><div class="num" id="furImportant">-</div><div class="small">先に確保したい金額</div></div>
+      <div class="card third"><div class="label">ポイントメモ</div><div id="pointMemo" class="small"></div></div>
+      <div class="card full">
+        <div class="tableWrap"><table id="furTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" class="view hidden">
+    <div class="grid">
+      <div class="card half">
+        <h2 class="section-title">口座残高</h2>
+        <div id="accountFields"></div>
+        <button id="saveAccounts" style="margin-top:12px">保存</button>
+      </div>
+      <div class="card half">
+        <h2 class="section-title">使い方</h2>
+        <div class="small">
+          <p><b>一番見るところ：</b>ダッシュボードの「一番カツカツな日」。ここがマイナスや安全ライン未満なら、家具家電・旅行・カード支払いを調整すると安心です。</p>
+          <p><b>入力：</b>収支入力で給料、カード引落、固定費を追加。家具家電は専用タブで追加すると、合計と残高推移に反映されます。</p>
+          <p><b>保存：</b>入力内容はブラウザのlocalStorageに保存されます。別端末に移す場合はJSON保存→JSON読込を使ってください。</p>
+        </div>
+        <details>
+          <summary>Excelから取り込んだ初期値</summary>
+          <div class="small" style="margin-top:10px">手持ち2,000円、みずほ367,738円、ソニー622,837円、給料・カード・固定費・家具家電予定を初期データとして登録済みです。</div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DEFAULT_DATA = {"version": 1, "settings": {"startingDate": "2026-04-25", "safeLine": 200000, "includePlanned": true, "includeFurniture": true, "includeInitialCosts": true}, "accounts": [{"id": "cash", "name": "手持ち", "balance": 2000}, {"id": "mizuho", "name": "みずほ", "balance": 367738}, {"id": "sony", "name": "ソニー", "balance": 622837}], "transactions": [{"id": "t1", "date": "2026-04-28", "type": "income", "category": "給料", "name": "給料", "amount": 240000, "status": "確定", "memo": "Excel 4月28日"}, {"id": "t2", "date": "2026-05-04", "type": "expense", "category": "カード", "name": "セゾン1", "amount": 164220, "status": "確定", "memo": "Excel 5月4日"}, {"id": "t3", "date": "2026-05-04", "type": "expense", "category": "カード", "name": "セゾン2", "amount": 8080, "status": "確定", "memo": "Excel 5月4日"}, {"id": "t4", "date": "2026-05-04", "type": "expense", "category": "カード", "name": "三井", "amount": 5500, "status": "確定", "memo": "Excel 5月4日"}, {"id": "t5", "date": "2026-05-20", "type": "expense", "category": "初期費用", "name": "初期費用", "amount": 665478, "status": "予定", "memo": "Excel 20日欄。不要なら「初期費用を反映」をOFF"}, {"id": "t6", "date": "2026-05-23", "type": "expense", "category": "旅行", "name": "旅行", "amount": 50000, "status": "予定", "memo": "Excel 23日欄"}, {"id": "t7", "date": "2026-05-28", "type": "income", "category": "給料", "name": "給料", "amount": 290000, "status": "予定", "memo": "Excel 5月28日"}, {"id": "t8", "date": "2026-06-01", "type": "expense", "category": "固定費", "name": "家賃", "amount": 116000, "status": "予定", "memo": "Excel 6月1日"}, {"id": "t9", "date": "2026-06-01", "type": "expense", "category": "固定費", "name": "食費", "amount": 50000, "status": "予定", "memo": "Excel 6月1日"}, {"id": "t10", "date": "2026-06-01", "type": "expense", "category": "固定費", "name": "通信費", "amount": 15000, "status": "予定", "memo": "Excel 6月1日"}, {"id": "t11", "date": "2026-06-01", "type": "expense", "category": "固定費", "name": "光熱費", "amount": 10000, "status": "予定", "memo": "Excel 6月1日"}, {"id": "t12", "date": "2026-06-04", "type": "expense", "category": "カード", "name": "セゾン1", "amount": 100000, "status": "予定", "memo": "Excel 6月4日。家具・初期費用は家具リスト/初期費用トグルで別管理"}, {"id": "t13", "date": "2026-06-04", "type": "expense", "category": "カード", "name": "セゾン2", "amount": 880, "status": "予定", "memo": "Excel 6月4日"}, {"id": "t14", "date": "2026-06-04", "type": "expense", "category": "カード", "name": "三井", "amount": 3000, "status": "予定", "memo": "Excel 6月4日"}, {"id": "t15", "date": "2026-06-10", "type": "income", "category": "ボーナス", "name": "ボーナス", "amount": 600000, "status": "予定", "memo": "Excel 6月10日"}, {"id": "t16", "date": "2026-06-28", "type": "income", "category": "給料", "name": "給料", "amount": 300000, "status": "予定", "memo": "Excel 6月28日"}, {"id": "t17", "date": "2026-07-04", "type": "expense", "category": "カード", "name": "セゾン1", "amount": 100000, "status": "予定", "memo": "Excel 7月4日"}, {"id": "t18", "date": "2026-07-04", "type": "expense", "category": "カード", "name": "セゾン2", "amount": 880, "status": "予定", "memo": "Excel 7月4日"}, {"id": "t19", "date": "2026-07-04", "type": "expense", "category": "カード", "name": "三井", "amount": 3000, "status": "予定", "memo": "Excel 7月4日"}, {"id": "t20", "date": "2026-07-04", "type": "expense", "category": "固定費", "name": "固定費", "amount": 191000, "status": "予定", "memo": "Excel 7月4日"}, {"id": "t21", "date": "2026-07-28", "type": "income", "category": "給料", "name": "給料", "amount": 300000, "status": "予定", "memo": "Excel 7月28日"}], "furniture": [{"id": "f1", "date": "2026-06-04", "name": "冷蔵庫", "amount": 44000, "pay": "現金/カード", "priority": "必須", "bought": false, "memo": "http://toshiba-lifestyle.com/jp/refrigerators/gr-y16bp/"}, {"id": "f2", "date": "2026-06-04", "name": "洗濯機", "amount": 150000, "pay": "現金/カード", "priority": "必須", "bought": false, "memo": ""}, {"id": "f3", "date": "2026-06-04", "name": "デスク", "amount": 15000, "pay": "現金/カード", "priority": "高", "bought": false, "memo": ""}, {"id": "f4", "date": "2026-06-04", "name": "チェア", "amount": 15000, "pay": "現金/カード", "priority": "高", "bought": false, "memo": ""}, {"id": "f5", "date": "2026-06-04", "name": "ベッド", "amount": 120000, "pay": "現金/カード", "priority": "必須", "bought": false, "memo": ""}, {"id": "f6", "date": "2026-06-04", "name": "棚", "amount": 10000, "pay": "現金/カード", "priority": "中", "bought": false, "memo": ""}, {"id": "f7", "date": "2026-06-04", "name": "フレーム", "amount": 50000, "pay": "現金/カード", "priority": "中", "bought": false, "memo": ""}, {"id": "f8", "date": "2026-06-04", "name": "その他", "amount": 10000, "pay": "現金/カード", "priority": "中", "bought": false, "memo": ""}, {"id": "f9", "date": "2026-06-04", "name": "yogibo", "amount": 30000, "pay": "現金/カード", "priority": "低", "bought": false, "memo": ""}], "points": [{"name": "セゾン", "value": "7108P"}, {"name": "dポイント", "value": ""}, {"name": "炊飯器", "value": "2800P"}, {"name": "ポット", "value": "1100P"}]};
+const KEY = "moneyForecastAppData.v1";
+let state = load();
+
+function load(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : structuredClone(DEFAULT_DATA);
+  } catch(e) { return structuredClone(DEFAULT_DATA); }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function yen(n){ return Number(n||0).toLocaleString("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}); }
+function num(n){ return Number(n||0).toLocaleString("ja-JP"); }
+function uid(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function signAmount(item){ return item.type==="income" ? Number(item.amount||0) : -Number(item.amount||0); }
+function monthKey(date){ return (date||"").slice(0,7); }
+function monthLabel(k){ const [y,m]=k.split("-"); return `${Number(m)}月`; }
+function initialBalance(){ return state.accounts.reduce((a,b)=>a+Number(b.balance||0),0); }
+
+function effectiveTransactions(){
+  let tx = state.transactions.filter(t => state.settings.includePlanned || t.status==="確定");
+  if(!state.settings.includeInitialCosts) tx = tx.filter(t => t.category !== "初期費用");
+  if(state.settings.includeFurniture){
+    const furTx = state.furniture.filter(f=>!f.bought).map(f=>({
+      id:"fur-"+f.id,date:f.date,type:"expense",category:"家具家電",name:f.name,amount:Number(f.amount||0),status:"予定",memo:f.memo || ""
+    }));
+    tx = tx.concat(furTx);
+  }
+  return tx.slice().sort((a,b)=>a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+}
+function projection(){
+  let bal = initialBalance();
+  const rows = [{date:state.settings.startingDate, name:"現在残高", category:"開始", type:"start", amount:0, balance:bal, status:"確定", memo:""}];
+  effectiveTransactions().forEach(t=>{ bal += signAmount(t); rows.push({...t,balance:bal}); });
+  return rows;
+}
+function monthsSummary(){
+  const map = {};
+  projection().slice(1).forEach(t=>{
+    const k=monthKey(t.date); if(!map[k]) map[k]={income:0,expense:0,end:initialBalance(),min:Infinity};
+    if(t.type==="income") map[k].income += Number(t.amount||0); else map[k].expense += Number(t.amount||0);
+    map[k].end = t.balance; map[k].min = Math.min(map[k].min,t.balance);
+  });
+  return Object.keys(map).sort().map(k=>({month:k,...map[k]}));
+}
+
+function renderAll(){
+  save();
+  renderDashboard();
+  renderTxTable();
+  renderFurniture();
+  renderSettings();
+}
+
+function renderDashboard(){
+  document.getElementById("safeLine").value = state.settings.safeLine;
+  document.getElementById("includePlanned").value = String(state.settings.includePlanned);
+  document.getElementById("includeFurniture").value = String(state.settings.includeFurniture);
+  document.getElementById("includeInitialCosts").value = String(state.settings.includeInitialCosts);
+
+  const rows = projection();
+  const end = rows.at(-1).balance;
+  const minRow = rows.reduce((m,r)=>r.balance<m.balance?r:m,rows[0]);
+  const furnitureTotal = state.furniture.filter(f=>!f.bought).reduce((a,b)=>a+Number(b.amount||0),0);
+  document.getElementById("kpiStart").textContent = yen(initialBalance());
+  document.getElementById("kpiEnd").textContent = yen(end);
+  document.getElementById("kpiEnd").className = "num " + (end < state.settings.safeLine ? "dangerText" : "plus");
+  document.getElementById("kpiEndNote").textContent = state.settings.includePlanned ? "予定込みの最終残高" : "確定分だけの残高";
+  document.getElementById("kpiMin").textContent = yen(minRow.balance);
+  document.getElementById("kpiMin").className = "num " + (minRow.balance < 0 ? "dangerText" : minRow.balance < state.settings.safeLine ? "warn" : "plus");
+  document.getElementById("kpiMinNote").textContent = `${minRow.date}：${minRow.name} 後`;
+  document.getElementById("kpiFurniture").textContent = yen(furnitureTotal);
+  document.getElementById("kpiFurnitureNote").textContent = `${state.furniture.filter(f=>!f.bought).length}件が未購入`;
+
+  const below = rows.filter(r=>r.balance < state.settings.safeLine);
+  document.getElementById("alerts").innerHTML = below.length
+    ? `注意：安全ライン ${yen(state.settings.safeLine)} を下回る日が ${below.length} 回あります。最初は <b>${below[0].date}</b> の <b>${below[0].name}</b> 後で、残高は <b>${yen(below[0].balance)}</b> です。`
+    : `安全ライン ${yen(state.settings.safeLine)} は下回っていません。今の入力内容ならかなり安心寄りです。`;
+
+  renderChart(rows);
+  renderMonthCards();
+  renderTimeline(rows);
+}
+
+function renderChart(rows){
+  const c=document.getElementById("balanceChart"), ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  const pad={l:70,r:22,t:22,b:52}, w=c.width-pad.l-pad.r, h=c.height-pad.t-pad.b;
+  const vals=rows.map(r=>r.balance).concat([state.settings.safeLine]);
+  const min=Math.min(0,...vals), max=Math.max(...vals);
+  const span = max-min || 1;
+  const x=i=>pad.l + (rows.length===1?0:i*w/(rows.length-1));
+  const y=v=>pad.t + (max-v)*h/span;
+  ctx.strokeStyle="#eadfd2"; ctx.lineWidth=1; ctx.fillStyle="#776f65"; ctx.font="12px sans-serif";
+  for(let i=0;i<=4;i++){ const val=min+span*i/4, yy=y(val); ctx.beginPath(); ctx.moveTo(pad.l,yy); ctx.lineTo(c.width-pad.r,yy); ctx.stroke(); ctx.fillText(yen(Math.round(val)),8,yy+4); }
+  const sy=y(state.settings.safeLine); ctx.setLineDash([6,6]); ctx.strokeStyle="#c48819"; ctx.beginPath(); ctx.moveTo(pad.l,sy); ctx.lineTo(c.width-pad.r,sy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle="#2f6f73"; ctx.lineWidth=3; ctx.beginPath();
+  rows.forEach((r,i)=>{ if(i===0)ctx.moveTo(x(i),y(r.balance)); else ctx.lineTo(x(i),y(r.balance)); }); ctx.stroke();
+  rows.forEach((r,i)=>{ ctx.fillStyle = r.balance < state.settings.safeLine ? "#b94a48" : "#2f6f73"; ctx.beginPath(); ctx.arc(x(i),y(r.balance),4,0,Math.PI*2); ctx.fill(); });
+  ctx.fillStyle="#776f65"; ctx.font="12px sans-serif";
+  rows.forEach((r,i)=>{ if(i===0 || i===rows.length-1 || r.balance<state.settings.safeLine) ctx.fillText(r.date.slice(5), x(i)-16, c.height-22); });
+}
+
+function renderMonthCards(){
+  const box=document.getElementById("monthCards");
+  const ms=monthsSummary();
+  box.innerHTML = ms.map(m=>`<div class="month"><h3>${monthLabel(m.month)}</h3>
+    <div class="monthRow"><span>収入</span><b class="plus">${yen(m.income)}</b></div>
+    <div class="monthRow"><span>支出</span><b class="minus">${yen(m.expense)}</b></div>
+    <div class="monthRow"><span>月末予測</span><b>${yen(m.end)}</b></div>
+    <div class="monthRow"><span>最低残高</span><b class="${m.min<state.settings.safeLine?'dangerText':'plus'}">${yen(m.min)}</b></div>
+  </div>`).join("") || "<div class='small'>まだ収支がありません。</div>";
+}
+
+function renderTimeline(rows){
+  const tbl=document.getElementById("timelineTable");
+  tbl.innerHTML = `<thead><tr><th>日付</th><th>区分</th><th>内容</th><th>金額</th><th>残高</th><th>状態</th><th>メモ</th></tr></thead><tbody>` +
+    rows.map(r=>`<tr><td>${r.date}</td><td><span class="badge ${r.type==='income'?'ok':r.type==='expense'?'danger':''}">${r.category}</span></td><td>${r.name}</td><td class="amount ${r.type==='income'?'plus':r.type==='expense'?'minus':''}">${r.type==='start'?'':(r.type==='income'?'+':'-')+yen(r.amount)}</td><td class="amount ${r.balance<state.settings.safeLine?'dangerText':''}">${yen(r.balance)}</td><td>${r.status||''}</td><td class="small">${escapeHtml(r.memo||'')}</td></tr>`).join("") + `</tbody>`;
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m])); }
+
+function renderTxTable(){
+  const q=document.getElementById("txSearch")?.value?.trim().toLowerCase() || "";
+  const m=document.getElementById("txMonth")?.value || "";
+  let tx=state.transactions.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(q) tx=tx.filter(t=>[t.category,t.name,t.memo].join(" ").toLowerCase().includes(q));
+  if(m) tx=tx.filter(t=>monthKey(t.date)===m);
+  const tbl=document.getElementById("txTable");
+  if(!tbl) return;
+  tbl.innerHTML = `<thead><tr><th>日付</th><th>種類</th><th>カテゴリ</th><th>内容</th><th>金額</th><th>状態</th><th>メモ</th><th></th></tr></thead><tbody>`+
+    tx.map(t=>`<tr data-id="${t.id}">
+      <td><input data-field="date" type="date" value="${t.date}"></td>
+      <td><select data-field="type"><option value="income" ${t.type==='income'?'selected':''}>収入</option><option value="expense" ${t.type==='expense'?'selected':''}>支出</option></select></td>
+      <td><input data-field="category" value="${escapeHtml(t.category)}"></td>
+      <td><input data-field="name" value="${escapeHtml(t.name)}"></td>
+      <td><input data-field="amount" type="number" value="${t.amount}"></td>
+      <td><select data-field="status"><option ${t.status==='予定'?'selected':''}>予定</option><option ${t.status==='確定'?'selected':''}>確定</option></select></td>
+      <td><input data-field="memo" value="${escapeHtml(t.memo||'')}"></td>
+      <td><button class="secondary" data-del-tx="${t.id}">削除</button></td></tr>`).join("") + `</tbody>`;
+}
+
+function renderFurniture(){
+  const unb=state.furniture.filter(f=>!f.bought).reduce((a,b)=>a+Number(b.amount||0),0);
+  const imp=state.furniture.filter(f=>!f.bought && ["必須","高"].includes(f.priority)).reduce((a,b)=>a+Number(b.amount||0),0);
+  document.getElementById("furUnbought").textContent=yen(unb);
+  document.getElementById("furImportant").textContent=yen(imp);
+  document.getElementById("pointMemo").innerHTML=state.points.map(p=>`<div><b>${escapeHtml(p.name)}</b>：${escapeHtml(p.value||"-")}</div>`).join("");
+  const tbl=document.getElementById("furTable");
+  tbl.innerHTML = `<thead><tr><th>購入済み</th><th>支払予定日</th><th>品目</th><th>金額</th><th>支払い</th><th>優先度</th><th>メモ</th><th></th></tr></thead><tbody>`+
+    state.furniture.map(f=>`<tr data-fid="${f.id}">
+      <td><input data-ff="bought" type="checkbox" ${f.bought?'checked':''} style="width:auto"></td>
+      <td><input data-ff="date" type="date" value="${f.date}"></td>
+      <td><input data-ff="name" value="${escapeHtml(f.name)}"></td>
+      <td><input data-ff="amount" type="number" value="${f.amount}"></td>
+      <td><input data-ff="pay" value="${escapeHtml(f.pay||'')}"></td>
+      <td><select data-ff="priority"><option ${f.priority==='必須'?'selected':''}>必須</option><option ${f.priority==='高'?'selected':''}>高</option><option ${f.priority==='中'?'selected':''}>中</option><option ${f.priority==='低'?'selected':''}>低</option></select></td>
+      <td><input data-ff="memo" value="${escapeHtml(f.memo||'')}"></td>
+      <td><button class="secondary" data-del-fur="${f.id}">削除</button></td></tr>`).join("") + `</tbody>`;
+}
+
+function renderSettings(){
+  const box=document.getElementById("accountFields");
+  box.innerHTML=state.accounts.map(a=>`<div class="controls" data-account="${a.id}" style="margin-bottom:10px"><div class="field"><label>名前</label><input data-af="name" value="${escapeHtml(a.name)}"></div><div class="field"><label>残高</label><input data-af="balance" type="number" value="${a.balance}"></div></div>`).join("");
+}
+
+document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active")); btn.classList.add("active");
+  document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden")); document.getElementById(btn.dataset.tab).classList.remove("hidden");
+  renderAll();
+}));
+
+document.getElementById("applySettings").addEventListener("click",()=>{
+  state.settings.safeLine=Number(document.getElementById("safeLine").value||0);
+  state.settings.includePlanned=document.getElementById("includePlanned").value==="true";
+  state.settings.includeFurniture=document.getElementById("includeFurniture").value==="true";
+  state.settings.includeInitialCosts=document.getElementById("includeInitialCosts").value==="true";
+  renderAll();
+});
+
+document.getElementById("txForm").addEventListener("submit",e=>{
+  e.preventDefault(); const f=new FormData(e.target);
+  state.transactions.push({id:uid("t"),date:f.get("date"),type:f.get("type"),category:f.get("category")||"その他",name:f.get("name")||"未入力",amount:Number(f.get("amount")||0),status:f.get("status"),memo:f.get("memo")||""});
+  e.target.reset(); renderAll();
+});
+document.getElementById("furForm").addEventListener("submit",e=>{
+  e.preventDefault(); const f=new FormData(e.target);
+  state.furniture.push({id:uid("f"),date:f.get("date"),name:f.get("name"),amount:Number(f.get("amount")||0),pay:f.get("pay")||"",priority:f.get("priority"),bought:false,memo:f.get("memo")||""});
+  e.target.reset(); renderAll();
+});
+document.body.addEventListener("change",e=>{
+  const tr=e.target.closest("[data-id]");
+  if(tr && e.target.dataset.field){
+    const t=state.transactions.find(x=>x.id===tr.dataset.id); const field=e.target.dataset.field;
+    t[field]=field==="amount"?Number(e.target.value||0):e.target.value; renderAll();
+  }
+  const fr=e.target.closest("[data-fid]");
+  if(fr && e.target.dataset.ff){
+    const f=state.furniture.find(x=>x.id===fr.dataset.fid); const field=e.target.dataset.ff;
+    f[field]=field==="amount"?Number(e.target.value||0):field==="bought"?e.target.checked:e.target.value; renderAll();
+  }
+});
+document.body.addEventListener("click",e=>{
+  if(e.target.dataset.delTx){ state.transactions=state.transactions.filter(t=>t.id!==e.target.dataset.delTx); renderAll(); }
+  if(e.target.dataset.delFur){ state.furniture=state.furniture.filter(f=>f.id!==e.target.dataset.delFur); renderAll(); }
+});
+document.getElementById("txSearch").addEventListener("input",renderTxTable);
+document.getElementById("txMonth").addEventListener("input",renderTxTable);
+document.getElementById("clearTxFilter").addEventListener("click",()=>{document.getElementById("txSearch").value="";document.getElementById("txMonth").value="";renderTxTable();});
+document.getElementById("saveAccounts").addEventListener("click",()=>{
+  document.querySelectorAll("[data-account]").forEach(div=>{
+    const a=state.accounts.find(x=>x.id===div.dataset.account);
+    a.name=div.querySelector('[data-af="name"]').value; a.balance=Number(div.querySelector('[data-af="balance"]').value||0);
+  }); renderAll();
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{ if(confirm("入力内容を消して、Excel由来の初期データに戻しますか？")){ state=structuredClone(DEFAULT_DATA); renderAll(); } });
+document.getElementById("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="money-forecast-data.json"; a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",e=>{
+  const file=e.target.files[0]; if(!file)return; const reader=new FileReader();
+  reader.onload=()=>{ try{ state=JSON.parse(reader.result); renderAll(); }catch(err){ alert("JSONを読み込めませんでした"); } };
+  reader.readAsText(file);
+});
+document.querySelector('[name="date"]').value="2026-07-01";
+document.querySelector('#furForm [name="date"]').value="2026-06-04";
+renderAll();
+</script>
+</body>
+</html>
